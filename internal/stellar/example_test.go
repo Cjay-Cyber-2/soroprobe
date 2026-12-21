@@ -6,6 +6,7 @@ import (
 	"github.com/stellar/go-stellar-sdk/xdr"
 
 	"github.com/soroworks/soroprobe/internal/stellar"
+
 )
 
 // ExampleInstanceKey builds the ledger key for a contract's instance entry,
