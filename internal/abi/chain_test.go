@@ -106,7 +106,7 @@ func TestChainSourceInterfaceEdgeCases(t *testing.T) {
 			t.Parallel()
 			_, err := source.Interface(context.Background(), "testnet", tt.contractID)
 			require.Error(t, err)
-			assert.ErrorContains(t, err, tt.wantErr)
+			assert.ErrorContains(t, err, tt.wantError)
 		})
 	}
 }
