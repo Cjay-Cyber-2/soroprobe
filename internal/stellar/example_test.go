@@ -28,6 +28,28 @@ func ExampleInstanceKey() {
 	// ContractDataDurabilityPersistent
 }
 
+// ExampleDataKey builds the ledger key for a contract data entry with a symbol key
+// and persistent durability.
+func ExampleDataKey() {
+	contract, err := stellar.ParseContractID("CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC")
+	if err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+
+	sym := xdr.ScSymbol("Balance")
+	val := xdr.ScVal{Type: xdr.ScValTypeScvSymbol, Sym: &sym}
+
+	key := stellar.DataKey(contract, val, xdr.ContractDataDurabilityPersistent)
+	fmt.Println(key.Type)
+	fmt.Println(key.ContractData.Durability)
+	fmt.Println(key.ContractData.Key.Type)
+	// Output:
+	// LedgerEntryTypeContractData
+	// ContractDataDurabilityPersistent
+	// ScValTypeScvSymbol
+}
+
 // ExampleBuildExtendFootprintTx builds an unsigned envelope that extends a
 // contract instance's TTL, then decodes it to show what it holds.
 func ExampleBuildExtendFootprintTx() {

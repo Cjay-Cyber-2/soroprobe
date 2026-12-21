@@ -76,6 +76,53 @@ func TestAnnotateRejectsWrongArity(t *testing.T) {
 	assert.Contains(t, err.Error(), "takes 3 argument(s), got 1")
 }
 
+func TestAnnotateEdgeCasesTable(t *testing.T) {
+	t.Parallel()
+	reg := scval.NewRegistry()
+
+	tests := []struct {
+		name    string
+		fn      abi.Function
+		args    []string
+		wantErr bool
+		wantRes []string
+	}{
+		{
+			name:    "empty inputs and args",
+			fn:      abi.Function{Name: "empty", Inputs: []abi.Param{}},
+			args:    []string{},
+			wantErr: false,
+			wantRes: []string{},
+		},
+		{
+			name:    "boundary u32 max value",
+			fn:      abi.Function{Name: "b", Inputs: []abi.Param{{Name: "val", Type: scalar("u32", "u32")}}},
+			args:    []string{"4294967295"},
+			wantErr: false,
+			wantRes: []string{"u32:4294967295"},
+		},
+		{
+			name:    "invalid malformed collection json",
+			fn:      abi.Function{Name: "c", Inputs: []abi.Param{{Name: "vec", Type: vecOf(scalar("u32", "u32"))}}},
+			args:    []string{"[1, "},
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := abi.Annotate(&tt.fn, tt.args, reg.HasType)
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantRes, got)
+		})
+	}
+}
+
 func TestAnnotatePassesThroughUnsupportedKinds(t *testing.T) {
 	t.Parallel()
 	fn := abi.Function{Name: "f", Inputs: []abi.Param{{Name: "v", Type: scalar("vec", "Vec<u32>")}}}

@@ -17,6 +17,7 @@ import (
 	"github.com/soroworks/soroprobe/internal/stellar/stellartest"
 )
 
+
 func named(name, contract, fn string) probe.NamedCheck {
 	return probe.NamedCheck{Name: name, CheckRequest: probe.CheckRequest{ContractID: contract, Function: fn}}
 }
@@ -377,4 +378,43 @@ func TestCheckBatchPerCheckTimeoutBoundsAnUninterruptibleCall(t *testing.T) {
 	require.Len(t, result.Items, 1)
 	assert.Nil(t, result.Items[0].Result)
 	assert.Contains(t, result.Items[0].Error, "timed out after 50ms")
+}
+func TestBatchResultJSONRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	original := probe.BatchResult{
+		OK:      false,
+		Errored: true,
+		Items: []probe.BatchItem{
+			{
+				Name:       "item-one",
+				ContractID: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+				Result: &probe.CheckResult{
+					ContractID: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+					OK:         true,
+					Checks: []probe.Check{
+						{
+							Name:    "deployed",
+							Outcome: probe.OutcomePass,
+							Detail:  "contract found",
+						},
+					},
+				},
+			},
+			{
+				Name:       "item-two",
+				ContractID: "CCLV77FYLRJMBGTILTKVIM76SI6JY56H7KTT47HE26UF4F265UYRDSR4",
+				Error:      "check timed out after 45s",
+			},
+		},
+	}
+
+	data, err := json.Marshal(original)
+	require.NoError(t, err)
+
+	var decoded probe.BatchResult
+	err = json.Unmarshal(data, &decoded)
+	require.NoError(t, err)
+
+	assert.Equal(t, original, decoded)
 }

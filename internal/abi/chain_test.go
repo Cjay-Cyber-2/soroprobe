@@ -73,6 +73,44 @@ func TestChainSourceReportsNoWasmForSAC(t *testing.T) {
 	assert.ErrorIs(t, err, abi.ErrNoWasm)
 }
 
+func TestChainSourceInterfaceEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	fake := stellartest.NewFake(t)
+	source := abi.NewChainSource(fake)
+
+	tests := []struct {
+		name       string
+		contractID string
+		wantError  string
+	}{
+		{
+			name:       "empty contract ID",
+			contractID: "",
+			wantError:  "invalid contract id",
+		},
+		{
+			name:       "invalid contract ID boundary / malformed",
+			contractID: "not-a-valid-contract-id",
+			wantError:  "invalid contract id",
+		},
+		{
+			name:       "unknown contract ID",
+			contractID: stellartest.UndeployedContract,
+			wantError:  abi.ErrUnknownContract.Error(),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := source.Interface(context.Background(), "testnet", tt.contractID)
+			require.Error(t, err)
+			assert.ErrorContains(t, err, tt.wantErr)
+		})
+	}
+}
+
 func TestChainSourceCodeReturnsTheLiveWasmAndItsHash(t *testing.T) {
 	t.Parallel()
 
