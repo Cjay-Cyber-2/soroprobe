@@ -379,6 +379,7 @@ func TestCheckBatchPerCheckTimeoutBoundsAnUninterruptibleCall(t *testing.T) {
 	assert.Nil(t, result.Items[0].Result)
 	assert.Contains(t, result.Items[0].Error, "timed out after 50ms")
 }
+// TestBatchResultJSONRoundTrip tests JSON marshaling and unmarshaling of BatchResult.
 func TestBatchResultJSONRoundTrip(t *testing.T) {
 	t.Parallel()
 
