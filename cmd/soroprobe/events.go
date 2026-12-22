@@ -29,7 +29,7 @@ Decodes topics and event data via scval.
 --limit limits the number of events returned.
 --cursor resumes paging using RPC's event cursor.
 --start-ledger sets the starting ledger sequence; if the ledger is outside
-the RPC endpoint's retention window, the retention window is explained.`,
+the RPC endpoint's retention window, the retention window is explained.`, 
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			p, cleanup, err := opts.prober()
