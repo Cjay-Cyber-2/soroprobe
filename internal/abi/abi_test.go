@@ -129,14 +129,14 @@ func TestAnnotateEdgeCasesTable(t *testing.T) {
 		},
 		{
 			name:    "boundary u32 max value",
-			fn:      abi.Function{Name: "b", Inputs: []abi.Param{{Name: "val", Type: scalar("u32", "u32")},
+			fn:      abi.Function{Name: "b", Inputs: []abi.Param{{Name: "val", Type: scalar("u32", "u32")}}},
 			args:    []string{"4294967295"},
 			wantErr: false,
 			wantRes: []string{"u32:4294967295"},
 		},
 		{
 			name:    "invalid malformed collection json",
-			fn:      abi.Function{Name: "c", Inputs: []abi.Param{{Name: "vec", Type: vecOf(scalar("u32", "u32"))}},
+			fn:      abi.Function{Name: "c", Inputs: []abi.Param{{Name: "vec", Type: vecOf(scalar("u32", "u32"))}}},
 			args:    []string{"[1, "},
 			wantErr: true,
 		},
