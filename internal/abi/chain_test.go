@@ -73,6 +73,44 @@ func TestChainSourceReportsNoWasmForSAC(t *testing.T) {
 	assert.ErrorIs(t, err, abi.ErrNoWasm)
 }
 
+func TestChainSourceInterfaceEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	fake := stellartest.NewFake(t)
+	source := abi.NewChainSource(fake)
+
+	tests := []struct {
+		name       string
+		contractID string
+		wantError  string
+	}{
+		{
+			name:       "empty contract ID",
+			contractID: "",
+			wantError:  "invalid contract id",
+		},
+		{
+			name:       "invalid contract ID boundary / malformed",
+			contractID: "not-a-valid-contract-id",
+			wantError:  "invalid contract id",
+		},
+		{
+			name:       "unknown contract ID",
+			contractID: stellartest.UndeployedContract,
+			wantError:  abi.ErrUnknownContract.Error(),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := source.Interface(context.Background(), "testnet", tt.contractID)
+			require.Error(t, err)
+			assert.ErrorContains(t, err, tt.wantError)
+		})
+	}
+}
+
 func TestChainSourceCodeReturnsTheLiveWasmAndItsHash(t *testing.T) {
 	t.Parallel()
 
@@ -176,7 +214,7 @@ func TestParseMetaEdgeCases(t *testing.T) {
 
 	truncatedMetaWasm := append(
 		[]byte{0x00, 'a', 's', 'm', 0x01, 0x00, 0x00, 0x00, 0x00, 19, 14},
-		[]byte("contractmetav0")...,
+		[]byte("contractmetav0")...
 	)
 	truncatedMetaWasm = append(truncatedMetaWasm, []byte{0, 0, 0, 0}...)
 
@@ -245,4 +283,43 @@ func ExampleParseMeta() {
 	// Output:
 	// rsver: 1.91.0
 	// source_repo: https://github.com/soroworks/soroprobe
+}
+
+func TestInterfaceEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		iface       abi.Interface
+		query       string
+		expectedErr error
+	}{
+		{
+			name:        "empty input / empty name",
+			iface:       abi.Interface{Functions: []abi.Function{{Name: "ping"}}},
+			query:       "",
+			expectedErr: abi.ErrNoSuchFunction,
+		},
+		{
+			name:        "boundary values / non-existent function",
+			iface:       abi.Interface{Functions: []abi.Function{{Name: "ping"}}},
+			query:       "nonexistent",
+			expectedErr: abi.ErrNoSuchFunction,
+		},
+		{
+			name:        "invalid input / completely empty interface",
+			iface:       abi.Interface{Functions: nil},
+			query:       "ping",
+			expectedErr: abi.ErrNoSuchFunction,
+		},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := tt.iface.Lookup(tt.query)
+			require.ErrorIs(t, err, tt.expectedErr)
+		})
+	}
 }
