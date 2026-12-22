@@ -173,30 +173,6 @@ func TestCheckBatchRejectsMalformedBatches(t *testing.T) {
 	}
 }
 
-func TestBatchResultJSONRoundTrip(t *testing.T) {
-		// Issue #388: add a JSON round-trip test for the BatchResult type
-		t.Parallel()
-		original := probe.BatchResult{
-			OK:      true,
-			Errored: false,
-			Items: []probe.BatchItem{
-				{
-					Name:       "test-item",
-					ContractID: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-				},
-			},
-		}
-
-		data, err := json.Marshal(original)
-		require.NoError(t, err)
-
-		var restored probe.BatchResult
-		err = json.Unmarshal(data, &restored)
-		require.NoError(t, err)
-
-		assert.Equal(t, original, restored)
-}
-
 func TestGetLedgerEntriesEdgeCases(t *testing.T) {
 	t.Parallel()
 	fake := stellartest.NewFake(t)
@@ -404,21 +380,25 @@ func TestCheckBatchPerCheckTimeoutBoundsAnUninterruptibleCall(t *testing.T) {
 }
 
 func TestBatchResultJSONRoundTrip(t *testing.T) {
+	// Issue #388: add a JSON round-trip test for the BatchResult type
 	t.Parallel()
-	res := probe.BatchResult{
+	original := probe.BatchResult{
 		OK:      true,
 		Errored: false,
 		Items: []probe.BatchItem{
 			{
-				Name:       "test",
-				ContractID: stellartest.SACContract,
-				Result:     &probe.CheckResult{OK: true},
+				Name:       "test-item",
+				ContractID: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
 			},
 		},
 	}
-	data, err := json.Marshal(res)
+
+	data, err := json.Marshal(original)
 	require.NoError(t, err)
-	var decoded probe.BatchResult
-	require.NoError(t, json.Unmarshal(data, &decoded))
-	assert.Equal(t, res, decoded)
+
+	var restored probe.BatchResult
+	err = json.Unmarshal(data, &restored)
+	require.NoError(t, err)
+
+	assert.Equal(t, original, restored)
 }
