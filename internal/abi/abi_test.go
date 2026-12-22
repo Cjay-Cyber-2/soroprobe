@@ -46,7 +46,6 @@ func TestAnnotateInterfaceEdgeCases(t *testing.T) {
 		})
 	}
 }
-
 const contract = "CCLV77FYLRJMBGTILTKVIM76SI6JY56H7KTT47HE26UF4F265UYRDSR4"
 
 func scalar(kind, display string) abi.Type { return abi.Type{Kind: kind, Display: display} }
