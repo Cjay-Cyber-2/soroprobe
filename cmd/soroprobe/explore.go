@@ -35,7 +35,7 @@ and read-write, and the change in each cost figure.
 
 Entries owned by the contract each report called are matched as "self", so a
 report for one contract lines up with a report for a new version of it.
---json output is sorted and stable for CI.`, 
+--json output is sorted and stable for CI.`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			a, err := readSimulationReport(args[0])
@@ -148,7 +148,7 @@ sweeps vectors of one to thirty-two sevens.
 
 Samples are simulated at most --concurrency at a time. Each is judged against
 the network's per-transaction limits, and the output names the largest sample,
-in the order given, that succeeds within them. Nothing is submitted.`, 
+in the order given, that succeeds within them. Nothing is submitted.`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			samples, err := sweepSamples(cmd, argsFile, templates, sizes)

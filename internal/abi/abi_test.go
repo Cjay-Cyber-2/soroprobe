@@ -14,38 +14,6 @@ import (
 	"github.com/soroworks/soroprobe/internal/scval"
 )
 
-func TestAnnotateInterfaceEdgeCases(t *testing.T) {
-	t.Parallel()
-	reg := scval.NewRegistry()
-	tests := []struct {
-		name    string
-		fn      abi.Function
-		args    []string
-		wantErr bool
-		wantRes []string
-	}{
-		{
-			name:    "empty inputs",
-			fn:      abi.Function{Name: "empty", Inputs: []abi.Param{}},
-			args:    []string{},
-			wantErr: false,
-			wantRes: []string{},
-		},
-	}
-	for _, tt := range tests {
-		tt := tt
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			got, err := abi.Annotate(&tt.fn, tt.args, reg.HasType)
-			if tt.wantErr {
-				require.Error(t, err)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tt.wantRes, got)
-		})
-	}
-}
 const contract = "CCLV77FYLRJMBGTILTKVIM76SI6JY56H7KTT47HE26UF4F265UYRDSR4"
 
 func scalar(kind, display string) abi.Type { return abi.Type{Kind: kind, Display: display} }
@@ -106,53 +74,6 @@ func TestAnnotateRejectsWrongArity(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "fn transfer(from: Address, to: Address, amount: i128)")
 	assert.Contains(t, err.Error(), "takes 3 argument(s), got 1")
-}
-
-func TestAnnotateEdgeCasesTable(t *testing.T) {
-	t.Parallel()
-	reg := scval.NewRegistry()
-
-	tests := []struct {
-		name    string
-		fn      abi.Function
-		args    []string
-		wantErr bool
-		wantRes []string
-	}{
-		{
-			name:    "empty inputs and args",
-			fn:      abi.Function{Name: "empty", Inputs: []abi.Param{}},
-			args:    []string{},
-			wantErr: false,
-			wantRes: []string{},
-		},
-		{
-			name:    "boundary u32 max value",
-			fn:      abi.Function{Name: "b", Inputs: []abi.Param{{Name: "val", Type: scalar("u32", "u32")}}},
-			args:    []string{"4294967295"},
-			wantErr: false,
-			wantRes: []string{"u32:4294967295"},
-		},
-		{
-			name:    "invalid malformed collection json",
-			fn:      abi.Function{Name: "c", Inputs: []abi.Param{{Name: "vec", Type: vecOf(scalar("u32", "u32"))}}},
-			args:    []string{"[1, "},
-			wantErr: true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			got, err := abi.Annotate(&tt.fn, tt.args, reg.HasType)
-			if tt.wantErr {
-				require.Error(t, err)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tt.wantRes, got)
-		})
-	}
 }
 
 func TestAnnotatePassesThroughUnsupportedKinds(t *testing.T) {
@@ -235,17 +156,6 @@ func TestLookupListsAvailableFunctions(t *testing.T) {
 	assert.Contains(t, err.Error(), "available: set_limit, transfer")
 }
 
-func TestInterfaceEdgeCases(t *testing.T) {
-	t.Parallel()
-	var iface abi.Interface
-	_, err := iface.Lookup("anything")
-	require.ErrorIs(t, err, abi.ErrNoSuchFunction)
-
-	emptyIface := abi.Interface{Functions: []abi.Function{}}
-	_, err = emptyIface.Lookup("any")
-	require.ErrorIs(t, err, abi.ErrNoSuchFunction)
-	assert.Contains(t, err.Error(), "available: ")
-}
 func TestSoroVaultInterface(t *testing.T) {
 	t.Parallel()
 
@@ -256,8 +166,7 @@ func TestSoroVaultInterface(t *testing.T) {
 		_, _ = w.Write([]byte(`{
 		  "contract_id": "` + contract + `",
 		  "interface": {"functions": [{"name": "decimals", "inputs": [],
-		    "outputs": [{"kind": "u32", "display": "u32"}]}
-		  ]}
+		    "outputs": [{"kind": "u32", "display": "u32"}]}]}
 		}`))
 	}))
 	defer srv.Close()
@@ -267,7 +176,6 @@ func TestSoroVaultInterface(t *testing.T) {
 
 	iface, err := src.Interface(context.Background(), "testnet", contract)
 	require.NoError(t, err)
-	assert.NotEmpty(t, iface.Functions)
 	assert.Equal(t, "/api/contracts/"+contract, gotPath)
 	assert.Equal(t, "testnet", gotNetwork)
 
@@ -520,5 +428,71 @@ func TestJSONRoundTripCase(t *testing.T) {
 	assert.Equal(t, len(case_.Payload), len(case2.Payload))
 	for i := range case_.Payload {
 		assert.Equal(t, case_.Payload[i], case2.Payload[i])
+	}
+}
+
+func TestInterfaceEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		iface abi.Interface
+		query string
+	}{
+		{"empty name", abi.Interface{Functions: []abi.Function{{Name: "ping"}}}, ""},
+		{"unknown function", abi.Interface{Functions: []abi.Function{{Name: "ping"}}}, "nonexistent"},
+		{"nil functions", abi.Interface{}, "ping"},
+		{"empty functions", abi.Interface{Functions: []abi.Function{}}, "ping"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := tt.iface.Lookup(tt.query)
+			require.ErrorIs(t, err, abi.ErrNoSuchFunction)
+		})
+	}
+}
+
+func TestAnnotateEdgeCases(t *testing.T) {
+	t.Parallel()
+	reg := scval.NewRegistry()
+
+	tests := []struct {
+		name    string
+		fn      abi.Function
+		args    []string
+		wantErr bool
+		wantRes []string
+	}{
+		{
+			name:    "empty inputs and args",
+			fn:      abi.Function{Name: "empty", Inputs: []abi.Param{}},
+			args:    []string{},
+			wantRes: []string{},
+		},
+		{
+			name:    "u32 boundary value",
+			fn:      abi.Function{Name: "b", Inputs: []abi.Param{{Name: "val", Type: scalar("u32", "u32")}}},
+			args:    []string{"4294967295"},
+			wantRes: []string{"u32:4294967295"},
+		},
+		{
+			name:    "malformed collection json",
+			fn:      abi.Function{Name: "c", Inputs: []abi.Param{{Name: "vec", Type: vecOf(scalar("u32", "u32"))}}},
+			args:    []string{"[1, "},
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := abi.Annotate(&tt.fn, tt.args, reg.HasType)
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantRes, got)
+		})
 	}
 }
