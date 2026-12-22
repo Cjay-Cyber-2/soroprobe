@@ -1,10 +1,8 @@
 package stellar_test
 
-import (
-	"fmt"
+import "fmt"
+import "github.com/soroworks/soroprobe/internal/stellar"
 
-	"github.com/soroworks/soroprobe/internal/stellar"
-)
 
 func ExampleDataKey() {
 	key := stellar.DataKey{Name: "balance"}

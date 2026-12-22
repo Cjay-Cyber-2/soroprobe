@@ -17,6 +17,45 @@ import (
 	"github.com/soroworks/soroprobe/internal/stellar/stellartest"
 )
 
+
+func TestInterfaceEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		iface       abi.Interface
+		query       string
+		expectedErr error
+	}{
+		{
+			name:        "empty input / empty name",
+			iface:       abi.Interface{Functions: []abi.Function{{Name: "ping"}}},
+			query:       "",
+			expectedErr: abi.ErrNoSuchFunction,
+		},
+		{
+			name:        "boundary values / non-existent function",
+			iface:       abi.Interface{Functions: []abi.Function{{Name: "ping"}}},
+			query:       "nonexistent",
+			expectedErr: abi.ErrNoSuchFunction,
+		},
+		{
+			name:        "invalid input / completely empty interface",
+			iface:       abi.Interface{Functions: nil},
+			query:       "ping",
+			expectedErr: abi.ErrNoSuchFunction,
+		},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := tt.iface.Lookup(tt.query)
+			require.ErrorIs(t, err, tt.expectedErr)
+		})
+	}
+}
 // ExampleParseWasm decodes the interface a contract carries in the
 // contractspecv0 section of its Wasm.
 func ExampleParseWasm() {
@@ -285,7 +324,7 @@ func ExampleParseMeta() {
 	// source_repo: https://github.com/soroworks/soroprobe
 }
 
-func TestInterfaceEdgeCases(t *testing.T) {
+func TestChainInterfaceEdgeCases(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
