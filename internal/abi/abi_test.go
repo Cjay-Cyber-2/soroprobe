@@ -236,6 +236,17 @@ func TestLookupListsAvailableFunctions(t *testing.T) {
 	assert.Contains(t, err.Error(), "available: set_limit, transfer")
 }
 
+func TestInterfaceEdgeCases(t *testing.T) {
+	t.Parallel()
+	var iface abi.Interface
+	_, err := iface.Lookup("anything")
+	require.ErrorIs(t, err, abi.ErrNoSuchFunction)
+
+	emptyIface := abi.Interface{Functions: []abi.Function{}}
+	_, err = emptyIface.Lookup("any")
+	require.ErrorIs(t, err, abi.ErrNoSuchFunction)
+	assert.Contains(t, err.Error(), "available: ")
+}
 func TestSoroVaultInterface(t *testing.T) {
 	t.Parallel()
 
