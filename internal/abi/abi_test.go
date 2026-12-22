@@ -248,7 +248,7 @@ func TestSoroVaultInterface(t *testing.T) {
 		  "interface": {"functions": [{"name": "decimals", "inputs": [],
 		    "outputs": [{"kind": "u32", "display": "u32"}]}
 		  ]}
-		`))
+		}`))
 	}))
 	defer srv.Close()
 
