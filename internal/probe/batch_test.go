@@ -378,3 +378,23 @@ func TestCheckBatchPerCheckTimeoutBoundsAnUninterruptibleCall(t *testing.T) {
 	assert.Nil(t, result.Items[0].Result)
 	assert.Contains(t, result.Items[0].Error, "timed out after 50ms")
 }
+
+func TestBatchResultJSONRoundTrip(t *testing.T) {
+	t.Parallel()
+	res := probe.BatchResult{
+		OK:      true,
+		Errored: false,
+		Items: []probe.BatchItem{
+			{
+				Name:       "test",
+				ContractID: stellartest.SACContract,
+				Result:     &probe.CheckResult{OK: true},
+			},
+		},
+	}
+	data, err := json.Marshal(res)
+	require.NoError(t, err)
+	var decoded probe.BatchResult
+	require.NoError(t, json.Unmarshal(data, &decoded))
+	assert.Equal(t, res, decoded)
+}
