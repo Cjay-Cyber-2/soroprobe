@@ -1,22 +1,47 @@
 package probe_test
 
 import (
-	"context"
 	"encoding/json"
-	"fmt"
-	"sync"
 	"testing"
-	"time"
 
-	protocol "github.com/stellar/go-stellar-sdk/protocols/rpc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/soroworks/soroprobe/internal/health"
 	"github.com/soroworks/soroprobe/internal/probe"
+	"context"
+	"fmt"
+	"sync"
+	"time"
+	protocol "github.com/stellar/go-stellar-sdk/protocols/rpc"
+	"github.com/soroworks/soroprobe/internal/health"
 	"github.com/soroworks/soroprobe/internal/stellar/stellartest"
 )
 
+
+
+func TestBatchResultJSONRoundTrip(t *testing.T) {
+	// Issue #388: add a JSON round-trip test for the BatchResult type
+	t.Parallel()
+	original := probe.BatchResult{
+		OK:      true,
+		Errored: false,
+		Items: []probe.BatchItem{
+			{
+				Name:       "test-item",
+				ContractID: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+			},
+		},
+	}
+
+	data, err := json.Marshal(original)
+	require.NoError(t, err)
+
+	var restored probe.BatchResult
+	err = json.Unmarshal(data, &restored)
+	require.NoError(t, err)
+
+	assert.Equal(t, original, restored)
+}
 func named(name, contract, fn string) probe.NamedCheck {
 	return probe.NamedCheck{Name: name, CheckRequest: probe.CheckRequest{ContractID: contract, Function: fn}}
 }

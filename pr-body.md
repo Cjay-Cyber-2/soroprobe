@@ -34,6 +34,10 @@ Adds boundary cases to `internal/scval/decode_types_test.go`: decoding `u32:0`, 
 
 ## Closes
 
+Closes #335
+Closes #341
+Closes #342
+Closes #388
 Closes #487
 Closes #489
 Closes #490
